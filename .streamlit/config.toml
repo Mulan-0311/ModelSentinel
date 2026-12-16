@@ -1,4 +1,0 @@
-[server]
-# Needed when the dashboard runs behind the cloud preview proxy.
-enableCORS = false
-enableXsrfProtection = false
