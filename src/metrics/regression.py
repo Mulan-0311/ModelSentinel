@@ -6,6 +6,8 @@ import math
 import numpy as np
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
+from src.metrics.uncertainty import paired_bootstrap_degradation_intervals
+
 
 def compute_regression_metrics(y_true, y_pred) -> dict[str, float | None]:
     y_true = np.asarray(y_true, dtype=float)
@@ -20,6 +22,32 @@ def compute_regression_metrics(y_true, y_pred) -> dict[str, float | None]:
     else:
         r2 = float(r2_score(y_true, y_pred))
     return {"mae": mae, "rmse": rmse, "r2": r2}
+
+
+def regression_degradation_intervals(
+    y_true,
+    baseline_pred,
+    candidate_pred,
+    *,
+    confidence_level: float = 0.95,
+    n_resamples: int = 1000,
+    seed: int = 0,
+) -> dict[str, dict]:
+    """Estimate paired bootstrap intervals for regression metric degradation."""
+    return paired_bootstrap_degradation_intervals(
+        y_true,
+        baseline_pred,
+        candidate_pred,
+        compute_regression_metrics,
+        {
+            "mae": "lower_is_better",
+            "rmse": "lower_is_better",
+            "r2": "higher_is_better",
+        },
+        confidence_level=confidence_level,
+        n_resamples=n_resamples,
+        seed=seed,
+    )
 
 
 def residual_summary(y_true, y_pred) -> dict[str, float]:

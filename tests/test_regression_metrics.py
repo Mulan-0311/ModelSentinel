@@ -2,7 +2,11 @@ import math
 
 import pytest
 
-from src.metrics.regression import compute_regression_metrics, residual_summary
+from src.metrics.regression import (
+    compute_regression_metrics,
+    regression_degradation_intervals,
+    residual_summary,
+)
 
 
 def test_hand_calculated_example():
@@ -24,3 +28,17 @@ def test_residual_summary():
     s = residual_summary([10, 20], [9, 24])
     assert s["mean_residual"] == pytest.approx(-1.5)
     assert s["max_abs_error"] == pytest.approx(4.0)
+
+
+def test_regression_intervals_skip_undefined_bootstrap_r2_samples():
+    intervals = regression_degradation_intervals(
+        [1, 2, 4, 8],
+        [1, 2, 4, 8],
+        [1, 3, 4, 10],
+        n_resamples=100,
+    )
+
+    assert intervals["mae"]["valid_resamples"] == 100
+    assert intervals["mae"]["lower"] >= 0
+    assert intervals["mae"]["upper"] > 0
+    assert 0 < intervals["r2"]["valid_resamples"] <= 100
