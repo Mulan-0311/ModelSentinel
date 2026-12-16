@@ -46,7 +46,7 @@ def _interval_text(info: dict) -> str:
     level = interval["confidence_level"] * 100
     return (
         f"[{_fmt(interval['lower'])}, {_fmt(interval['upper'])}] "
-        f"({level:.0f}% confidence; {valid}/{total} resamples)"
+        f"({level:.0f}% confidence; {valid}/{total} resamples; seed {interval['seed']})"
     )
 
 

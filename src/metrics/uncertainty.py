@@ -66,5 +66,6 @@ def paired_bootstrap_degradation_intervals(
             "upper": upper,
             "valid_resamples": len(values),
             "total_resamples": n_resamples,
+            "seed": seed,
         }
     return intervals

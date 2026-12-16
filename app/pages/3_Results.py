@@ -19,7 +19,10 @@ def _format_confidence_interval(interval):
     if interval["lower"] is None or interval["upper"] is None:
         return f"Not available ({valid}/{total} valid resamples)"
     level = interval["confidence_level"] * 100
-    return f"[{interval['lower']:.4g}, {interval['upper']:.4g}] ({level:.0f}%; {valid}/{total})"
+    return (
+        f"[{interval['lower']:.4g}, {interval['upper']:.4g}] "
+        f"({level:.0f}%; {valid}/{total}; seed {interval['seed']})"
+    )
 
 
 st.set_page_config(page_title="Results — Model Regression Detection", layout="wide")

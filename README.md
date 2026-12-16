@@ -115,7 +115,7 @@ Rules enforced by validation (each failure returns a readable message):
 | Classification | accuracy, precision, recall, macro-F1 (precision/recall/F1 are macro-averaged) | higher is better |
 | Regression | MAE, RMSE, R² | lower MAE/RMSE is better; higher R² is better |
 
-Each metric comparison also includes a paired bootstrap percentile confidence interval for **candidate degradation** (positive values mean the candidate is worse). The system resamples the same labelled rows for both models, using 1,000 resamples and a 95% confidence level. The interval is shown in the Results page and HTML/JSON reports. For R², resamples where the target is constant are omitted; an interval is unavailable if fewer than two valid resamples remain.
+Each metric comparison also includes a paired bootstrap percentile confidence interval for **candidate degradation** (positive values mean the candidate is worse). The system resamples the same labelled rows for both models, using 1,000 resamples, a fixed seed of 0, and a 95% confidence level. The interval is shown in the Results page and HTML/JSON reports. For R², resamples where the target is constant are omitted; an interval is unavailable if fewer than two valid resamples remain.
 
 Intervals communicate uncertainty; they do not change the configured threshold-based PASS / REGRESSION / INCONCLUSIVE decision. An interval crossing zero means the sampled evidence is compatible with no degradation, not that the configured rule was ignored. The bootstrap assumes the evaluation rows are representative and independently resampleable.
 

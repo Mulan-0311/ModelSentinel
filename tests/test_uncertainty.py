@@ -26,6 +26,7 @@ def test_paired_bootstrap_interval_is_deterministic_and_direction_adjusted():
     assert first["confidence_level"] == 0.95
     assert first["lower"] <= 0.5 <= first["upper"]
     assert first["valid_resamples"] == 50
+    assert first["seed"] == 12
 
 
 def test_bootstrap_returns_unavailable_interval_when_too_few_rows():

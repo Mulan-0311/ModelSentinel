@@ -77,6 +77,7 @@ def test_classification_evaluation_regression_and_report(client):
     interval = run["metrics"]["macro_f1"]["confidence_interval"]
     assert interval["method"] == "paired_bootstrap_percentile"
     assert interval["valid_resamples"] == interval["total_resamples"] == 1000
+    assert interval["seed"] == 0
     assert run["diagnostics"]["counts"]["new_errors"] == 4
 
     fetched = client.get(f"/evaluations/{run['run_id']}").json()
@@ -89,6 +90,7 @@ def test_classification_evaluation_regression_and_report(client):
     assert "Macro-F1" in html.text
     assert "Paired bootstrap CI for degradation" in html.text
     assert "95% confidence" in html.text
+    assert "seed 0" in html.text
     assert "Content-Disposition" in html.headers
 
     js = client.get(f"/evaluations/{run['run_id']}/report?format=json")

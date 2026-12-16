@@ -27,6 +27,7 @@ class ConfidenceInterval(BaseModel):
     upper: float | None
     valid_resamples: int
     total_resamples: int
+    seed: int
 
 
 class MetricDelta(BaseModel):
