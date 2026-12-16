@@ -35,6 +35,21 @@ def _pct(value) -> str:
     return "—" if value is None else f"{value * 100:+.1f}%"
 
 
+def _interval_text(info: dict) -> str:
+    interval = info.get("confidence_interval")
+    if not interval:
+        return "Not available"
+    valid = interval["valid_resamples"]
+    total = interval["total_resamples"]
+    if interval["lower"] is None or interval["upper"] is None:
+        return f"Not available ({valid}/{total} valid resamples)"
+    level = interval["confidence_level"] * 100
+    return (
+        f"[{_fmt(interval['lower'])}, {_fmt(interval['upper'])}] "
+        f"({level:.0f}% confidence; {valid}/{total} resamples)"
+    )
+
+
 def build_json_report(detail: dict) -> str:
     return json.dumps(detail, indent=2, default=str)
 
@@ -61,11 +76,13 @@ def _metric_table(detail: dict) -> str:
             f"<td class='num'>{_escape(_fmt(info['delta']))} ({_escape(_pct(info['pct_change']))})</td>"
             f"<td>{_escape(direction)}</td>"
             f"<td style='color:{color}'>{_escape(verdict)}</td>"
+            f"<td>{_escape(_interval_text(info))}</td>"
             "</tr>"
         )
     return (
         "<table><thead><tr><th>Metric</th><th>Baseline</th><th>Candidate</th>"
-        "<th>Change</th><th>Direction</th><th>Result</th></tr></thead><tbody>"
+        "<th>Change</th><th>Direction</th><th>Result</th>"
+        "<th>Paired bootstrap CI for degradation</th></tr></thead><tbody>"
         + "".join(rows)
         + "</tbody></table>"
     )

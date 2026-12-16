@@ -87,6 +87,8 @@ def test_classification_evaluation_regression_and_report(client):
     assert html.status_code == 200
     assert "REGRESSION" in html.text
     assert "Macro-F1" in html.text
+    assert "Paired bootstrap CI for degradation" in html.text
+    assert "95% confidence" in html.text
     assert "Content-Disposition" in html.headers
 
     js = client.get(f"/evaluations/{run['run_id']}/report?format=json")
