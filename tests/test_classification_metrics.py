@@ -1,6 +1,10 @@
 import pytest
 
-from src.metrics.classification import compute_classification_metrics, confusion
+from src.metrics.classification import (
+    classification_degradation_intervals,
+    compute_classification_metrics,
+    confusion,
+)
 
 
 def test_perfect_predictions():
@@ -32,3 +36,16 @@ def test_confusion_matrix_counts():
 def test_empty_input_is_rejected():
     with pytest.raises(ValueError):
         compute_classification_metrics([], [])
+
+
+def test_classification_intervals_keep_full_label_set_and_measure_degradation():
+    intervals = classification_degradation_intervals(
+        ["a", "a", "b", "b"],
+        ["a", "a", "b", "b"],
+        ["a", "b", "b", "b"],
+        n_resamples=100,
+    )
+
+    assert intervals["macro_f1"]["valid_resamples"] == 100
+    assert intervals["macro_f1"]["lower"] >= 0
+    assert intervals["macro_f1"]["upper"] > 0
