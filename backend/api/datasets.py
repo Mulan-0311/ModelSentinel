@@ -34,14 +34,7 @@ async def import_dataset_endpoint(
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=exc.errors) from exc
 
-    dataset_id = models.save_dataset(
-        project_id=project["id"],
-        filename=imported["filename"],
-        checksum=imported["checksum"],
-        row_count=imported["row_count"],
-        columns=imported["columns"],
-        content=imported["content"],
-    )
+    dataset_id = models.save_dataset(project["id"], imported)
     return models.get_dataset(dataset_id)
 
 

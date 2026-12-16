@@ -36,7 +36,8 @@ def import_dataset(
     if b"\x00" in content:
         raise ValidationError(["dataset: file content is not a text CSV file."])
     try:
-        df = pd.read_csv(BytesIO(content))
+        # Keep row IDs as text so values like "001" are not turned into 1.
+        df = pd.read_csv(BytesIO(content), dtype={(row_id_column or ""): str})
     except Exception as exc:  # noqa: BLE001 - any parser error is a user input problem
         raise ValidationError([f"dataset: could not read CSV ({exc})."]) from exc
 

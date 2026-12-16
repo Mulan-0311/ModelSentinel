@@ -114,39 +114,40 @@ def list_projects() -> list[dict]:
 # ---------- datasets ----------
 
 def _dataset_row(row) -> dict:
+    data = dict(row)
     return {
-        "id": row["id"],
-        "project_id": row["project_id"],
-        "project_name": row["project_name"] if "project_name" in row.keys() else None,
-        "task_type": row["task_type"] if "task_type" in row.keys() else None,
-        "filename": row["filename"],
-        "checksum": row["checksum"],
-        "row_count": row["row_count"],
-        "columns": json.loads(row["schema_json"]),
-        "created_at": row["created_at"],
+        "id": data["id"],
+        "project_id": data["project_id"],
+        "project_name": data.get("project_name"),
+        "task_type": data.get("task_type"),
+        "filename": data["filename"],
+        "checksum": data["checksum"],
+        "row_count": data["row_count"],
+        "columns": json.loads(data["schema_json"]),
+        "created_at": data["created_at"],
     }
 
 
-def save_dataset(
-    project_id: int,
-    filename: str,
-    checksum: str,
-    row_count: int,
-    columns: list[str],
-    content: bytes,
-) -> int:
-    """Store an imported ground-truth dataset and its CSV content. Returns dataset id."""
+def save_dataset(project_id: int, imported: dict) -> int:
+    """Store an imported ground-truth dataset and its canonical CSV content. Returns dataset id."""
     conn = connect()
     try:
         cur = conn.execute(
             "INSERT INTO datasets (project_id, filename, checksum, row_count, schema_json, created_at) "
             "VALUES (?, ?, ?, ?, ?, ?)",
-            (project_id, filename, checksum, row_count, json.dumps(columns), now_utc()),
+            (
+                project_id,
+                imported["filename"],
+                imported["checksum"],
+                imported["row_count"],
+                json.dumps(imported["columns"]),
+                now_utc(),
+            ),
         )
         dataset_id = cur.lastrowid
         conn.execute(
             "INSERT INTO dataset_files (dataset_id, content) VALUES (?, ?)",
-            (dataset_id, content),
+            (dataset_id, imported["content"]),
         )
         conn.commit()
         return int(dataset_id)
@@ -187,11 +188,11 @@ def list_datasets(project_id: int | None = None) -> list[dict]:
         sql = (
             "SELECT d.*, p.name AS project_name, p.task_type AS task_type "
             "FROM datasets d JOIN projects p ON p.id = d.project_id "
-            "WHERE d.id IN (SELECT dataset_id FROM dataset_files) "
+            "JOIN dataset_files f ON f.dataset_id = d.id "
         )
         params: list = []
         if project_id is not None:
-            sql += "AND d.project_id = ? "
+            sql += "WHERE d.project_id = ? "
             params.append(project_id)
         sql += "ORDER BY d.id DESC"
         return [_dataset_row(r) for r in conn.execute(sql, params).fetchall()]

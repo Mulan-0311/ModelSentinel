@@ -11,6 +11,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from backend.schemas.evaluations import EvaluationOut, RuleInput, ValidationResponse
 from backend.schemas.projects import EvaluationSummary
 from database import models
+from src.data.importer import MAX_UPLOAD_BYTES
 from src.data.validation import (
     ValidationError,
     validate_evaluation_data,
@@ -22,8 +23,6 @@ from src.evaluation import DEFAULT_MIN_ROWS, run_evaluation
 from src.reports.export import build_json_report, render_html
 
 router = APIRouter(tags=["evaluations"])
-
-MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB per CSV file
 
 
 async def _read_csv(upload: UploadFile, label: str) -> tuple[pd.DataFrame, bytes]:
@@ -41,7 +40,7 @@ async def _read_csv(upload: UploadFile, label: str) -> tuple[pd.DataFrame, bytes
     if b"\x00" in content:
         raise HTTPException(status_code=422, detail=f"{label}: file content is not a text CSV file.")
     try:
-        df = pd.read_csv(pd.io.common.BytesIO(content))
+        df = pd.read_csv(pd.io.common.BytesIO(content), dtype={"row_id": str})
     except Exception as exc:  # noqa: BLE001 - any parser error is a user input problem
         raise HTTPException(status_code=422, detail=f"{label}: could not read CSV ({exc}).") from exc
     return df, content
@@ -97,6 +96,9 @@ async def create_evaluation(
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(status_code=422, detail=f"Invalid rules_json: {exc}") from exc
 
+    if dataset_id is not None and evaluation_file is not None:
+        raise HTTPException(status_code=422, detail="Provide either evaluation_file or dataset_id, not both.")
+
     imported_dataset = None
     if dataset_id is not None:
         imported_dataset = models.get_dataset(dataset_id)
@@ -111,7 +113,7 @@ async def create_evaluation(
         if stored is None:
             raise HTTPException(status_code=422, detail=f"Dataset {dataset_id} has no stored content.")
         try:
-            eval_df = pd.read_csv(pd.io.common.BytesIO(stored))
+            eval_df = pd.read_csv(pd.io.common.BytesIO(stored), dtype={"row_id": str})
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(status_code=422, detail=f"Dataset {dataset_id}: could not read CSV ({exc}).") from exc
         eval_rows = int(imported_dataset["row_count"])

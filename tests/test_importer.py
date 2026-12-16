@@ -1,9 +1,5 @@
-import pandas as pd
 import pytest
-from fastapi.testclient import TestClient
 
-from backend.main import app
-from sample_data.generate_sample_data import generate_classification
 from src.data.importer import import_dataset
 from src.data.validation import ValidationError
 
@@ -16,6 +12,14 @@ def test_import_dataset_maps_custom_columns():
     assert out["frame"]["target"].tolist() == ["a", "b"]
     assert out["columns"] == ["row_id", "target", "segment"]
     assert "row_id,target,segment" in out["content"].decode()
+
+
+def test_import_dataset_keeps_row_id_as_text():
+    content = b"row_id,target,segment\n001,a,x\n2,b,y\n"
+    out = import_dataset(content, "my.csv", "classification")
+    assert out["frame"]["row_id"].tolist() == ["001", "2"]
+    # The stored CSV must keep the leading zero too.
+    assert "\n001," in out["content"].decode()
 
 
 def test_import_dataset_rejects_bad_inputs():
@@ -43,9 +47,9 @@ def test_import_dataset_rejects_bad_inputs():
 def test_import_list_and_evaluate_with_imported_dataset(client):
     project = client.post("/projects", json={"name": "Sentiment", "task_type": "classification"}).json()
     other = client.post("/projects", json={"name": "Other", "task_type": "classification"}).json()
-    truth = "row_id,target\nr1,a\nr2,a\nr3,b\nr4,b\nr5,a\n"
-    base = "row_id,prediction\nr1,a\nr2,a\nr3,b\nr4,b\nr5,a\n"
-    cand = "row_id,prediction\nr1,a\nr2,b\nr3,a\nr4,a\nr5,b\n"
+    truth = "row_id,target\n001,a\n002,a\n003,b\n004,b\n005,a\n"
+    base = "row_id,prediction\n001,a\n002,a\n003,b\n004,b\n005,a\n"
+    cand = "row_id,prediction\n001,a\n002,b\n003,a\n004,a\n005,b\n"
 
     r = client.post(
         "/datasets/import",
@@ -77,20 +81,34 @@ def test_import_list_and_evaluate_with_imported_dataset(client):
     )
     assert missing_project.status_code == 404
 
+    prediction_files = {
+        "baseline_file": ("base.csv", base.encode(), "text/csv"),
+        "candidate_file": ("cand.csv", cand.encode(), "text/csv"),
+    }
     # Run an evaluation using the imported dataset instead of uploading ground truth again.
+    # Leading-zero row IDs must still match the prediction files.
     ev = client.post(
         "/evaluations",
         data={"project_id": project["id"], "dataset_id": dataset["id"], "min_rows": 5},
-        files={
-            "baseline_file": ("base.csv", base.encode(), "text/csv"),
-            "candidate_file": ("cand.csv", cand.encode(), "text/csv"),
-        },
+        files=prediction_files,
     )
     assert ev.status_code == 201, ev.text
     run = ev.json()
     assert run["decision"] == "REGRESSION"
+    assert run["n_rows"] == 5
     assert run["dataset_filename"] == "truth.csv"
     assert len(client.get("/datasets", params={"project_id": project["id"]}).json()) == 1
+
+    # Passing both ground-truth inputs is rejected.
+    both = client.post(
+        "/evaluations",
+        data={"project_id": project["id"], "dataset_id": dataset["id"], "min_rows": 5},
+        files={
+            **prediction_files,
+            "evaluation_file": ("truth.csv", truth.encode(), "text/csv"),
+        },
+    )
+    assert both.status_code == 422
 
     # A dataset from another project is rejected, and ground-truth input is required.
     other_dataset = client.post(
@@ -101,18 +119,12 @@ def test_import_list_and_evaluate_with_imported_dataset(client):
     mismatch = client.post(
         "/evaluations",
         data={"project_id": project["id"], "dataset_id": other_dataset["id"], "min_rows": 5},
-        files={
-            "baseline_file": ("base.csv", base.encode(), "text/csv"),
-            "candidate_file": ("cand.csv", cand.encode(), "text/csv"),
-        },
+        files=prediction_files,
     )
     assert mismatch.status_code == 422
     no_truth = client.post(
         "/evaluations",
         data={"project_id": project["id"], "min_rows": 5},
-        files={
-            "baseline_file": ("base.csv", base.encode(), "text/csv"),
-            "candidate_file": ("cand.csv", cand.encode(), "text/csv"),
-        },
+        files=prediction_files,
     )
     assert no_truth.status_code == 422
