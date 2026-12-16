@@ -74,10 +74,14 @@ def test_classification_evaluation_regression_and_report(client):
     assert run["candidate_metrics"]["accuracy"] == 0.2
     assert run["rules"][0]["metric_name"] == "macro_f1"
     assert run["rules"][0]["breached"] is True
+    interval = run["metrics"]["macro_f1"]["confidence_interval"]
+    assert interval["method"] == "paired_bootstrap_percentile"
+    assert interval["valid_resamples"] == interval["total_resamples"] == 1000
     assert run["diagnostics"]["counts"]["new_errors"] == 4
 
     fetched = client.get(f"/evaluations/{run['run_id']}").json()
     assert fetched["decision"] == "REGRESSION"
+    assert fetched["metrics"]["macro_f1"]["confidence_interval"] == interval
 
     html = client.get(f"/evaluations/{run['run_id']}/report")
     assert html.status_code == 200
@@ -88,6 +92,7 @@ def test_classification_evaluation_regression_and_report(client):
     js = client.get(f"/evaluations/{run['run_id']}/report?format=json")
     assert js.status_code == 200
     assert js.json()["decision"] == "REGRESSION"
+    assert js.json()["metrics"]["macro_f1"]["confidence_interval"] == interval
 
     history = client.get(f"/projects/{project['id']}/history")
     assert history.status_code == 200
@@ -113,6 +118,7 @@ def test_regression_evaluation_pass_and_custom_rules(client):
     run = r.json()
     # Baseline MAE is zero, so any increase breaches a percentage threshold.
     assert run["decision"] == "REGRESSION"
+    assert run["metrics"]["mae"]["confidence_interval"]["upper"] > 0
 
     # A looser absolute rule passes.
     rules = '[{"metric_name": "mae", "threshold": 12, "threshold_type": "absolute"}]'
