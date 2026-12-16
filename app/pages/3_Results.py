@@ -10,6 +10,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import api_client  # noqa: E402
 from ui import apply_theme, decision_banner, handle_error  # noqa: E402
 
+
+def _format_confidence_interval(interval):
+    if not interval:
+        return "Not available"
+    valid = interval["valid_resamples"]
+    total = interval["total_resamples"]
+    if interval["lower"] is None or interval["upper"] is None:
+        return f"Not available ({valid}/{total} valid resamples)"
+    level = interval["confidence_level"] * 100
+    return f"[{interval['lower']:.4g}, {interval['upper']:.4g}] ({level:.0f}%; {valid}/{total})"
+
+
 st.set_page_config(page_title="Results — Model Regression Detection", layout="wide")
 apply_theme()
 st.title("Results")
@@ -62,11 +74,16 @@ for name, info in detail["metrics"].items():
             "Candidate": info["candidate"],
             "Change": info["delta"],
             "Change %": None if info["pct_change"] is None else round(info["pct_change"] * 100, 2),
+            "95% CI for degradation": _format_confidence_interval(info.get("confidence_interval")),
             "Direction": "higher is better" if info["direction"] == "higher_is_better" else "lower is better",
             "Result": verdict,
         }
     )
 st.dataframe(pd.DataFrame(metric_rows), use_container_width=True, hide_index=True)
+st.caption(
+    "Intervals use paired bootstrap resampling of the same evaluation rows. Positive degradation means "
+    "the candidate is worse; intervals are evidence only and do not change the configured rule decision."
+)
 
 st.subheader("Rule summary")
 rule_rows = []
