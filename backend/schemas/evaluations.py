@@ -20,6 +20,15 @@ class RuleInput(BaseModel):
     direction: str | None = None
 
 
+class ConfidenceInterval(BaseModel):
+    method: str
+    confidence_level: float
+    lower: float | None
+    upper: float | None
+    valid_resamples: int
+    total_resamples: int
+
+
 class MetricDelta(BaseModel):
     baseline: float | None
     candidate: float | None
@@ -28,6 +37,7 @@ class MetricDelta(BaseModel):
     direction: str
     improved: bool | None
     note: str | None = None
+    confidence_interval: ConfidenceInterval | None = None
 
 
 class RuleResult(BaseModel):
