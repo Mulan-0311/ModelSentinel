@@ -14,8 +14,14 @@ from src.data.validation import (
 )
 from src.detection.rules import RegressionRule, decide, default_rules, evaluate_rule
 from src.diagnostics.errors import build_diagnostics
-from src.metrics.classification import compute_classification_metrics
-from src.metrics.regression import compute_regression_metrics
+from src.metrics.classification import (
+    classification_degradation_intervals,
+    compute_classification_metrics,
+)
+from src.metrics.regression import (
+    compute_regression_metrics,
+    regression_degradation_intervals,
+)
 
 DEFAULT_MIN_ROWS = 20
 
@@ -47,6 +53,16 @@ def run_evaluation(
     baseline_metrics = _metrics_for(merged, "baseline_pred", task_type)
     candidate_metrics = _metrics_for(merged, "candidate_pred", task_type)
     deltas = compute_deltas(baseline_metrics, candidate_metrics)
+    if task_type == CLASSIFICATION:
+        confidence_intervals = classification_degradation_intervals(
+            merged["y_true"], merged["baseline_pred"], merged["candidate_pred"]
+        )
+    else:
+        confidence_intervals = regression_degradation_intervals(
+            merged["y_true"], merged["baseline_pred"], merged["candidate_pred"]
+        )
+    for metric_name, interval in confidence_intervals.items():
+        deltas[metric_name]["confidence_interval"] = interval
 
     rule_results = [evaluate_rule(rule, deltas, n_rows) for rule in rules]
     calculated = sum(1 for r in rule_results if r["enabled"] and r["available"])
