@@ -1,8 +1,35 @@
+<div align="center">
+
 # Model Regression Detection System
+
+<img src="https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white"/>
+<img src="https://img.shields.io/badge/FastAPI-REST_API-009688?style=for-the-badge&logo=fastapi&logoColor=white"/>
+<img src="https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white"/>
+<img src="https://img.shields.io/badge/SQLite-Database-003B57?style=for-the-badge&logo=sqlite&logoColor=white"/>
+
+<br/>
 
 A small platform that checks whether a new model version (the **candidate**) is worse than a trusted earlier version (the **baseline**) on the same labelled test rows. You upload the ground truth and the predictions of both models. The system validates the files, joins them on `row_id`, calculates task-specific metrics, applies configurable regression thresholds, and returns **PASS**, **REGRESSION**, or **INCONCLUSIVE** with reasons, diagnostics, and a downloadable report.
 
-## Repository layout
+</div>
+
+---
+
+## Table of Contents
+
+- [Repository Layout](#repository-layout)
+- [Quick Start](#quick-start)
+- [Demo Walkthrough](#demo-walkthrough)
+- [Data Format](#data-format)
+- [Metrics and Decision Logic](#metrics-and-decision-logic)
+- [API Summary](#api-summary)
+- [Design Decisions](#design-decisions)
+- [Tests](#tests)
+- [Limitations](#limitations)
+
+---
+
+## Repository Layout
 
 ```
 backend/        FastAPI app, routers and Pydantic schemas
@@ -22,7 +49,9 @@ tests/          pytest suite (metrics, validation, rules, API, sample data)
 
 Request flow: Streamlit UI → FastAPI → validation → metrics → delta + rules → SQLite → report export.
 
-## Setup
+---
+
+## Quick Start
 
 Requires Python 3.11+.
 
@@ -46,7 +75,9 @@ streamlit run app/Home.py --server.port 8501
 - The database file defaults to `data/mrd.db`. Override it with `MRD_DATABASE_PATH`.
 - The dashboard reads `MRD_API_URL` (default `http://localhost:8000`).
 
-## Demo walkthrough
+---
+
+## Demo Walkthrough
 
 1. **Projects** → create a project with task type `classification` (or `regression`).
 2. **New Evaluation** → pick the project, upload:
@@ -58,7 +89,9 @@ streamlit run app/Home.py --server.port 8501
 
 The regression sample works the same way under `sample_data/regression/`.
 
-## Data format
+---
+
+## Data Format
 
 | File | Required columns | Notes |
 | --- | --- | --- |
@@ -73,7 +106,9 @@ Rules enforced by validation (each failure returns a readable message):
 - numeric targets and predictions for regression tasks
 - both prediction files must match the ground-truth `row_id` set exactly. Extra or missing IDs are rejected; different test populations are never compared.
 
-## Metrics and decision logic
+---
+
+## Metrics and Decision Logic
 
 | Task | Metrics | Direction |
 | --- | --- | --- |
@@ -101,7 +136,9 @@ To change thresholds, pass a `rules_json` form field to `POST /evaluations`, for
 
 The dashboard exposes one rule per run (metric, type, limit, minimum rows). Multiple rules are supported by the API.
 
-## API summary
+---
+
+## API Summary
 
 | Method / route | Purpose |
 | --- | --- |
@@ -119,7 +156,9 @@ The dashboard exposes one rule per run (metric, type, limit, minimum rows). Mult
 | `GET /evaluations/{run_id}/report?format=html\|json` | Download the report |
 | `GET /projects/{project_id}/history` | Runs for one project |
 
-## Design decisions
+---
+
+## Design Decisions
 
 - **SQLite + pandas + scikit-learn, no infrastructure.** The whole app runs locally and the database is one file. PostgreSQL can replace SQLite later behind the same helper functions.
 - **The platform evaluates supplied predictions.** It does not train models or invent predictions. Metrics are outputs of the uploaded files.
@@ -128,6 +167,8 @@ The dashboard exposes one rule per run (metric, type, limit, minimum rows). Mult
 - **Small samples return INCONCLUSIVE.** A confident PASS/REGRESSION needs enough matched rows (configurable `min_rows`).
 - **Percentage rule with a zero baseline:** if the baseline metric is 0, any degradation breaches a percentage threshold.
 
+---
+
 ## Tests
 
 ```bash
@@ -135,6 +176,8 @@ pytest -q
 ```
 
 Covers metric calculations against hand-calculated examples, validation and row matching, threshold boundaries, API flows, and the sample data end to end.
+
+---
 
 ## Limitations
 
