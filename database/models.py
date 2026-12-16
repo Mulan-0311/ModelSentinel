@@ -296,9 +296,11 @@ def get_evaluation(run_id: int) -> dict | None:
     conn = connect()
     try:
         row = conn.execute(
-            "SELECT r.*, p.name AS project_name, p.task_type AS task_type, d.filename AS dataset_filename "
+            "SELECT r.*, p.name AS project_name, p.task_type AS task_type, d.filename AS dataset_filename, "
+            "f.dataset_id AS has_dataset_content "
             "FROM evaluation_runs r JOIN projects p ON p.id = r.project_id "
-            "LEFT JOIN datasets d ON d.id = r.dataset_id WHERE r.id = ?",
+            "LEFT JOIN datasets d ON d.id = r.dataset_id "
+            "LEFT JOIN dataset_files f ON f.dataset_id = r.dataset_id WHERE r.id = ?",
             (run_id,),
         ).fetchone()
         if not row:
@@ -317,6 +319,7 @@ def get_evaluation(run_id: int) -> dict | None:
             "baseline_name": row["baseline_name"],
             "candidate_name": row["candidate_name"],
             "dataset_filename": row["dataset_filename"],
+            "dataset_id": row["dataset_id"] if row["has_dataset_content"] is not None else None,
             "status": row["status"],
             "decision": row["decision"],
             "n_rows": row["n_rows"],

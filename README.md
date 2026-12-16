@@ -112,6 +112,7 @@ The dashboard exposes one rule per run (metric, type, limit, minimum rows). Mult
 | `POST /datasets/validate` | Validate a ground-truth CSV (`task_type`, `file`) |
 | `POST /datasets/import` | Import and store a ground-truth CSV for a project (multipart: `project_id`, `file`, optional `row_id_column`, `target_column`) |
 | `GET /datasets` / `GET /datasets/{id}` | List imported datasets (optional `project_id`) or fetch one |
+| `GET /datasets/{id}/preview?limit=5` | First rows of an imported dataset (limit 1–20) |
 | `POST /evaluations` | Run and save an evaluation (multipart: `project_id`, `evaluation_file` or `dataset_id`, `baseline_file`, `candidate_file`, optional `baseline_name`, `candidate_name`, `rules_json`, `min_rows`) |
 | `GET /evaluations` | Recent runs |
 | `GET /evaluations/{run_id}` | Full stored result |

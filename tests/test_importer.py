@@ -66,7 +66,16 @@ def test_import_list_and_evaluate_with_imported_dataset(client):
     assert [d["id"] for d in listed] == [dataset["id"]]
     assert client.get(f"/datasets/{dataset['id']}").status_code == 200
     assert client.get("/datasets/999").status_code == 404
+    assert client.get("/datasets/999/preview").status_code == 404
     assert client.get("/datasets", params={"project_id": other["id"]}).json() == []
+
+    preview = client.get(f"/datasets/{dataset['id']}/preview", params={"limit": 2})
+    assert preview.status_code == 200
+    preview_json = preview.json()
+    assert preview_json["filename"] == "truth.csv"
+    assert preview_json["total_rows"] == 5
+    assert preview_json["columns"] == ["row_id", "target"]
+    assert preview_json["rows"] == [{"row_id": "001", "target": "a"}, {"row_id": "002", "target": "a"}]
 
     bad = client.post(
         "/datasets/import",
@@ -97,7 +106,19 @@ def test_import_list_and_evaluate_with_imported_dataset(client):
     assert run["decision"] == "REGRESSION"
     assert run["n_rows"] == 5
     assert run["dataset_filename"] == "truth.csv"
+    assert run["dataset_id"] == dataset["id"]
     assert len(client.get("/datasets", params={"project_id": project["id"]}).json()) == 1
+
+    uploaded = client.post(
+        "/evaluations",
+        data={"project_id": project["id"], "min_rows": 5},
+        files={
+            **prediction_files,
+            "evaluation_file": ("truth.csv", truth.encode(), "text/csv"),
+        },
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    assert uploaded.json()["dataset_id"] is None
 
     # Passing both ground-truth inputs is rejected.
     both = client.post(

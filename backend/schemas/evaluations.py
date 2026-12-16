@@ -53,6 +53,7 @@ class EvaluationOut(BaseModel):
     baseline_name: str
     candidate_name: str
     dataset_filename: str | None = None
+    dataset_id: int | None = None
     status: str
     decision: str
     n_rows: int

@@ -1,9 +1,13 @@
 """Dataset import endpoints."""
 from __future__ import annotations
 
+import json
+from io import BytesIO
+
+import pandas as pd
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
-from backend.schemas.datasets import DatasetOut
+from backend.schemas.datasets import DatasetOut, DatasetPreview
 from database import models
 from src.data.importer import MAX_UPLOAD_BYTES, import_dataset
 from src.data.validation import ValidationError
@@ -49,3 +53,25 @@ def get_dataset(dataset_id: int) -> dict:
     if not dataset:
         raise HTTPException(status_code=404, detail=f"Dataset {dataset_id} was not found.")
     return dataset
+
+
+@router.get("/{dataset_id}/preview", response_model=DatasetPreview)
+def preview_dataset(dataset_id: int, limit: int = 5) -> dict:
+    dataset = models.get_dataset(dataset_id)
+    if not dataset:
+        raise HTTPException(status_code=404, detail=f"Dataset {dataset_id} was not found.")
+    content = models.get_dataset_content(dataset_id)
+    if content is None:
+        raise HTTPException(status_code=404, detail=f"Dataset {dataset_id} has no stored content.")
+    limit = max(1, min(limit, 20))
+    try:
+        df = pd.read_csv(BytesIO(content), dtype={"row_id": str})
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=422, detail=f"Dataset {dataset_id}: could not read CSV ({exc}).") from exc
+    return {
+        "dataset_id": dataset_id,
+        "filename": dataset["filename"],
+        "columns": [str(c) for c in df.columns],
+        "rows": json.loads(df.head(limit).to_json(orient="records")),
+        "total_rows": int(dataset["row_count"]),
+    }

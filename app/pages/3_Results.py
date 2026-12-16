@@ -33,6 +33,19 @@ st.caption(
 )
 decision_banner(detail["decision"], detail["reasons"])
 
+if detail.get("dataset_id"):
+    st.subheader("Imported dataset")
+    try:
+        preview = api_client.get(f"/datasets/{detail['dataset_id']}/preview", params={"limit": 5})
+    except RuntimeError as exc:
+        st.warning(f"Dataset preview is not available: {exc}")
+    else:
+        st.caption(
+            f"File: **{preview['filename']}** · Total rows: **{preview['total_rows']}** · "
+            f"Showing first {len(preview['rows'])} row(s)"
+        )
+        st.dataframe(pd.DataFrame(preview["rows"], columns=preview["columns"]), use_container_width=True, hide_index=True)
+
 st.subheader("Metric comparison")
 metric_rows = []
 for name, info in detail["metrics"].items():

@@ -14,3 +14,11 @@ class DatasetOut(BaseModel):
     row_count: int
     columns: list[str]
     created_at: str
+
+
+class DatasetPreview(BaseModel):
+    dataset_id: int
+    filename: str
+    columns: list[str]
+    rows: list[dict]
+    total_rows: int
