@@ -26,6 +26,7 @@ A small platform that checks whether a new model version (the **candidate**) is 
 - [Design Decisions](#design-decisions)
 - [Tests](#tests)
 - [Limitations](#limitations)
+- [Screenshots](#screenshots)
 
 ---
 
@@ -189,3 +190,29 @@ Covers metric calculations against hand-calculated examples, validation and row 
 - CSV only; no probability-aware metrics yet.
 - 100,000-row and 5 MB limits per file.
 - The sample datasets are synthetic and are not results from trained production models.
+
+---
+
+## Screenshots
+
+### Dashboard
+
+![Dashboard overview](screenshots/dashboard-overview.png)
+
+![Recent evaluations](screenshots/dashboard-recent-evaluations.png)
+
+### Projects
+
+![Create a project](screenshots/projects-create.png)
+
+![All projects](screenshots/projects-list.png)
+
+### Results
+
+![Evaluation result summary](screenshots/results-summary.png)
+
+![Metric comparison and rule summary](screenshots/results-metric-comparison.png)
+
+![Baseline and candidate confusion matrices](screenshots/results-confusion-matrices.png)
+
+![Error inspection](screenshots/results-error-inspection.png)
